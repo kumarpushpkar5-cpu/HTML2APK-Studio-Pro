@@ -1,0 +1,45 @@
+name: Build HTML2APK Studio Pro
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip Project
+        run: |
+          unzip -o HTML2APK-Studio-Pro-Final.zip
+          sed -i 's/setDataAsString/setValueAsString/g' app/src/main/java/com/html2apk/studio/ApkBuilderEngine.kt
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build Template APK
+        run: gradle :template:assembleRelease --no-daemon
+
+      - name: Copy Template APK
+        run: |
+          mkdir -p app/src/main/assets
+          cp template/build/outputs/apk/release/template-release-unsigned.apk app/src/main/assets/template.apk
+
+      - name: Build Studio Pro APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTML2APK-Studio-Pro-v2-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
